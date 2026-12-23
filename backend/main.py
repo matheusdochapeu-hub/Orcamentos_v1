@@ -5,10 +5,10 @@ import os
 from pathlib import Path
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from dotenv import load_dotenv
 
 # Carrega variáveis de ambiente
@@ -73,6 +73,16 @@ async def _permitir_embed(request, call_next):
     resp.headers["Content-Security-Policy"] = f"frame-ancestors {_EMBED_ANCESTORS};"
     return resp
 
+
+@app.middleware("http")
+async def limitar_corpo_requisicao(request: Request, call_next):
+    """Barra corpos gigantes antes de chegarem aos modelos/exportadores."""
+    if request.method in ("POST", "PUT", "PATCH"):
+        tamanho = request.headers.get("content-length", "")
+        if tamanho.isdigit() and int(tamanho) > 2 * 1024 * 1024:
+            return JSONResponse(status_code=413, content={"detail": "Corpo da requisicao muito grande."})
+    return await call_next(request)
+
 # Rota de health check (antes do catch-all)
 @app.get("/api/health")
 async def health():
@@ -120,10 +130,17 @@ if frontend_path.exists():
         if full_path.startswith("api/"):
             from fastapi import HTTPException as _HTTPException
             raise _HTTPException(404, "Rota nao encontrada")
-        file = frontend_path / full_path
+        # Nunca confie no caminho da URL: resolva e exija que fique dentro de frontend/.
+        frontend_root = frontend_path.resolve()
+        try:
+            file = (frontend_path / full_path).resolve()
+            file.relative_to(frontend_root)
+        except (ValueError, OSError):
+            from fastapi import HTTPException as _HTTPException
+            raise _HTTPException(404, "Arquivo nao encontrado")
         if file.exists() and file.is_file():
             return FileResponse(str(file))
-        return FileResponse(str(frontend_path / "index.html"))
+        return FileResponse(str(frontend_root / "index.html"))
 
 
 if __name__ == "__main__":

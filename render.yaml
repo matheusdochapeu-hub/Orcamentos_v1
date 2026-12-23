@@ -9,3 +9,7 @@ services:
     envVars:
       - key: PYTHON_VERSION
         value: 3.12.7
+      # Token dos endpoints administrativos (ex.: POST /api/catmat/recarregar-cache).
+      # Defina o valor no painel do Render; não commite o token.
+      - key: ADMIN_TOKEN
+        sync: false

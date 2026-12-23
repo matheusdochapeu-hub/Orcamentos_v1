@@ -71,3 +71,33 @@ def test_status_do_cache_catmat_responde(client):
     resposta = client.get("/api/catmat/status-cache")
     assert resposta.status_code == 200
     assert isinstance(resposta.json(), (dict, list))
+
+
+def test_spa_bloqueia_path_traversal(client):
+    # Tenta sair de frontend/ usando barras codificadas.
+    resposta = client.get("/%2e%2e%2f%2e%2e%2fbackend%2fmain.py")
+    assert resposta.status_code == 404
+    assert "aplicação principal" not in resposta.text.lower()
+
+
+def test_recarregar_cache_exige_admin_token(client, monkeypatch):
+    monkeypatch.delenv("ADMIN_TOKEN", raising=False)
+    resposta = client.post("/api/catmat/recarregar-cache", params={"tipo": "invalido"})
+    assert resposta.status_code == 403
+
+    monkeypatch.setenv("ADMIN_TOKEN", "token-de-teste-admin")
+    resposta = client.post(
+        "/api/catmat/recarregar-cache",
+        params={"tipo": "invalido"},
+        headers={"X-Admin-Token": "token-de-teste-admin"},
+    )
+    # Com token válido a rota avança e cai na validação do tipo, sem baixar o catálogo.
+    assert resposta.status_code == 400
+
+
+def test_export_recusa_lista_gigante(client):
+    resposta = client.post(
+        "/api/export/excel",
+        json={"empresas": [{} for _ in range(2001)]},
+    )
+    assert resposta.status_code == 422

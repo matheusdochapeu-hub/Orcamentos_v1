@@ -3,7 +3,7 @@ Rotas para exportação de resultados em Excel e PDF.
 """
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import Optional
 import io
 import json
@@ -27,7 +27,7 @@ class ExportRequest(BaseModel):
     cidade: Optional[str] = ""
     raio_km: Optional[int] = 0
     tipo_busca: Optional[str] = ""
-    empresas: list[dict] = []
+    empresas: list[dict] = Field(default_factory=list, max_length=2000)
 
     # Aliases enviados pelo frontend (app.js)
     titulo: Optional[str] = ""

@@ -4,7 +4,7 @@
      para abrir rápido e funcionar mesmo com conexão ruim.
    - API (/api/...): SEMPRE rede (nunca cacheia) — os dados precisam ser atuais.
 */
-const CACHE = 'orcamentos-shell-v3';
+const CACHE = 'orcamentos-shell-v4';
 const SHELL = [
   './',
   'css/style.css',

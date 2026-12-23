@@ -370,7 +370,7 @@ function renderizarResultadosCat(resultados, queryOriginal) {
     const scoreClass = score >= 70 ? 'score-alto' : score >= 40 ? 'score-medio' : 'score-baixo';
     return `
       <div class="resultado-item" id="res-${i}"
-           onclick="selecionarResultado(${i}, '${escapeAttr(r.codigo)}', '${escapeAttr(r.descricao)}', '${escapeAttr(r.tipo)}')">
+           onclick="selecionarResultado(${i}, ${jsStringAttr(r.codigo)}, ${jsStringAttr(r.descricao)}, ${jsStringAttr(r.tipo)})">
         <span class="resultado-codigo">${r.codigo || '—'}</span>
         <div class="resultado-info">
           <div class="resultado-desc">${escapeHtml(r.descricao)}</div>
@@ -680,7 +680,8 @@ function cardEmpresa(emp) {
   const tel2Digits = (emp.telefone2 || '').replace(/\D/g, '');
   const tel2  = tel2Digits ? `<a href="tel:${tel2Digits}" class="emp-link">📞 ${escapeHtml(emp.telefone2)}</a>` : '';
   const wpp   = emp.whatsapp ? `<a href="https://wa.me/${emp.whatsapp.replace(/\D/g,'')}" target="_blank" class="emp-link">💬 WhatsApp</a>` : '';
-  const site  = emp.site     ? `<a href="${encodeURI(emp.site)}" target="_blank" class="emp-link">🌐 Site</a>` : '';
+  const siteUrl = safeHttpUrl(emp.site);
+  const site  = siteUrl ? `<a href="${escapeHtml(siteUrl)}" target="_blank" rel="noopener noreferrer" class="emp-link">🌐 Site</a>` : '';
   const email = emp.email    ? `<a href="mailto:${escapeAttr(emp.email)}" class="emp-link emp-link-secundario">✉️ ${escapeHtml(emp.email)}</a>` : '';
 
   // Telefone EM EVIDÊNCIA (bloco destacado + clicável)
@@ -820,7 +821,7 @@ async function abrirModalBuscasSalvas() {
         <div>
           <strong>${escapeHtml(b.catdescricao || b.nome_busca || 'Busca')}</strong>
           <small style="display:block;color:var(--texto-leve)">
-            ${b.tipo} · ${b.cidade} · ${b.raio_km} km · ${b.total_empresas} empresa(s)
+            ${escapeHtml(b.tipo)} · ${escapeHtml(b.cidade)} · ${Number(b.raio_km) || 0} km · ${Number(b.total_empresas) || 0} empresa(s)
           </small>
         </div>
         <div style="display:flex;gap:8px">
@@ -831,7 +832,7 @@ async function abrirModalBuscasSalvas() {
         </div>
       </div>`).join('');
   } catch (e) {
-    container.innerHTML = `<p style="color:var(--vermelho)">Erro ao carregar buscas: ${e.message}</p>`;
+    container.innerHTML = `<p style="color:var(--vermelho)">Erro ao carregar buscas: ${escapeHtml(e.message)}</p>`;
   }
 }
 
@@ -982,7 +983,11 @@ function toast(msg, tipo = 'info') {
   const el = document.createElement('div');
   el.className = `toast toast-${tipo}`;
   const icons = { success: '✅', error: '❌', warn: '⚠️', info: 'ℹ️' };
-  el.innerHTML = `<span>${icons[tipo] || 'ℹ️'}</span> ${msg}`;
+  const icon = document.createElement('span');
+  icon.textContent = icons[tipo] || 'ℹ️';
+  const text = document.createElement('span');
+  text.textContent = ' ' + String(msg);
+  el.append(icon, text);
   container.appendChild(el);
   setTimeout(() => el.classList.add('show'), 10);
   setTimeout(() => {
@@ -997,5 +1002,25 @@ function escapeHtml(str) {
   return String(str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 }
 function escapeAttr(str) {
-  return String(str || '').replace(/'/g, "\\'").replace(/"/g, '\\"');
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+function jsStringAttr(str) {
+  return JSON.stringify(String(str == null ? '' : str))
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+function safeHttpUrl(raw) {
+  try {
+    const u = new URL(String(raw || '').trim());
+    return (u.protocol === 'http:' || u.protocol === 'https:') ? u.href : '';
+  } catch (e) {
+    return '';
+  }
 }

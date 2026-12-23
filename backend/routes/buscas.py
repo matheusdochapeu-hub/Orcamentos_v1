@@ -2,7 +2,7 @@
 Rotas para salvar, listar e excluir buscas no SQLite.
 """
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import Optional
 import json
 import aiosqlite
@@ -20,7 +20,7 @@ class SalvarBuscaRequest(BaseModel):
     estado: Optional[str] = ""
     raio_km: int
     tipo_busca: str
-    empresas: list[dict]    # lista completa de empresas
+    empresas: list[dict] = Field(default_factory=list, max_length=2000)    # lista completa de empresas
 
 
 @router.post("/salvar")
