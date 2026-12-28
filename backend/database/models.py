@@ -31,7 +31,8 @@ async def init_db():
                 raio_km     INTEGER NOT NULL,
                 tipo_busca  TEXT    NOT NULL,          -- exata | similaridade
                 total_empresas INTEGER DEFAULT 0,
-                nome_busca  TEXT
+                nome_busca  TEXT,
+                owner_hash  TEXT NOT NULL DEFAULT ''
             );
 
             CREATE TABLE IF NOT EXISTS empresas_busca (
@@ -57,4 +58,12 @@ async def init_db():
                 expira_em   TEXT NOT NULL
             );
         """)
+        # Bancos já existentes antes da introdução do dono da busca.
+        cursor = await db.execute("PRAGMA table_info(buscas)")
+        colunas = {row[1] for row in await cursor.fetchall()}
+        if "owner_hash" not in colunas:
+            await db.execute("ALTER TABLE buscas ADD COLUMN owner_hash TEXT NOT NULL DEFAULT ''")
+        await db.execute(
+            "CREATE INDEX IF NOT EXISTS idx_buscas_owner_hash ON buscas(owner_hash)"
+        )
         await db.commit()

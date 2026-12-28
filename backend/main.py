@@ -38,14 +38,17 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-# CORS — em conformidade com especificação W3C (não combina '*' com credentials)
-_ALLOWED_ORIGINS_RAW = os.getenv("ALLOWED_ORIGINS", "").strip()
-if _ALLOWED_ORIGINS_RAW:
-    _ALLOWED_ORIGINS = [orig.strip() for orig in _ALLOWED_ORIGINS_RAW.split(",") if orig.strip()]
-    _ALLOW_CREDENTIALS = True
-else:
-    _ALLOWED_ORIGINS = ["*"]
-    _ALLOW_CREDENTIALS = False
+# CORS — sem credenciais e, por padrão, restrito ao frontend oficial.
+# O app não usa cookies/sessão; o frontend do GitHub Pages precisa chamar a API
+# em outro domínio, por isso a origem oficial fica explícita na lista segura.
+_ALLOWED_ORIGINS_RAW = os.getenv(
+    "ALLOWED_ORIGINS",
+    "https://matheusdochapeu-hub.github.io,http://localhost:8000,http://127.0.0.1:8000",
+).strip()
+_ALLOWED_ORIGINS = [
+    orig.strip() for orig in _ALLOWED_ORIGINS_RAW.split(",") if orig.strip()
+]
+_ALLOW_CREDENTIALS = False
 
 app.add_middleware(
     CORSMiddleware,
@@ -71,6 +74,8 @@ async def _permitir_embed(request, call_next):
     # frame-ancestors (CSP) é o mecanismo moderno; não enviamos X-Frame-Options
     # (que não aceita lista de domínios) para não conflitar.
     resp.headers["Content-Security-Policy"] = f"frame-ancestors {_EMBED_ANCESTORS};"
+    resp.headers.setdefault("X-Content-Type-Options", "nosniff")
+    resp.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
     return resp
 
 
@@ -145,7 +150,7 @@ if frontend_path.exists():
 
 if __name__ == "__main__":
     import uvicorn
-    host = os.getenv("HOST", "0.0.0.0")
+    host = os.getenv("HOST", "127.0.0.1")
     port = int(os.getenv("PORT", 8000))
-    debug = os.getenv("DEBUG", "true").lower() == "true"
+    debug = os.getenv("DEBUG", "false").lower() == "true"
     uvicorn.run("main:app", host=host, port=port, reload=debug)

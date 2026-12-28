@@ -189,8 +189,10 @@ Orçamentos/
 | GET | `/api/catmat/status-cache` | Status do cache local |
 | POST | `/api/catmat/recarregar-cache` | Recarrega cache do governo |
 | POST | `/api/empresas/buscar` | Busca empresas no Google Maps |
-| GET | `/api/buscas/` | Lista buscas salvas |
-| POST | `/api/buscas/salvar` | Salva uma busca |
+| GET | `/api/buscas/listar` | Lista buscas salvas do cliente |
+| POST | `/api/buscas/salvar` | Salva uma busca do cliente |
+
+As rotas de buscas exigem o header `X-Client-Token` (o frontend gera um token anônimo por navegador e guarda só o hash no servidor). O `ADMIN_TOKEN`, quando enviado em `X-Admin-Token`, permite listar/excluir buscas de qualquer cliente. Tokens administrativos não são aceitos em query string.
 | POST | `/api/export/excel` | Exporta para Excel |
 | POST | `/api/export/pdf` | Exporta para PDF |
 
@@ -209,7 +211,7 @@ Orçamentos/
 
 ```powershell
 cd "C:\Users\matheus.ribeiro\Desktop\Matheus\5. IA\Orçamentos\backend"
-C:\Users\matheus.ribeiro\AppData\Local\Programs\Python\Python314\python.exe -m uvicorn main:app --host 0.0.0.0 --port 8000
+C:\Users\matheus.ribeiro\AppData\Local\Programs\Python\Python314\python.exe -m uvicorn main:app --host 127.0.0.1 --port 8000
 ```
 
 ---

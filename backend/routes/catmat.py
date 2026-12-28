@@ -60,15 +60,15 @@ async def buscar_cat(req: BuscaCatRequest):
 
 
 @router.post("/recarregar-cache")
-async def recarregar_cache(tipo: str = "material", token: str = "", x_admin_token: str = Header(default="")):
+async def recarregar_cache(tipo: str = "material", x_admin_token: str = Header(default="")):
     """
     Recarrega o cache local com dados frescos da API do governo.
     Use quando quiser atualizar os dados de CATMAT/CATSER.
     tipo: 'material' ou 'servico'
-    Protegido por ADMIN_TOKEN (header X-Admin-Token ou ?token=).
+    Protegido por ADMIN_TOKEN no header X-Admin-Token. Não aceite token em URL.
     """
     esperado = os.getenv("ADMIN_TOKEN", "")
-    fornecido = x_admin_token or token
+    fornecido = x_admin_token.strip()
     if not esperado or not fornecido or not hmac.compare_digest(fornecido, esperado):
         raise HTTPException(403, "Acesso admin negado. Defina ADMIN_TOKEN e envie o header X-Admin-Token.")
     from services.governo_api import _popular_cache, CACHE_DB

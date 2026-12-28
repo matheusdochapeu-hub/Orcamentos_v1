@@ -42,11 +42,52 @@ function exigirBackend() {
   }
 }
 
+let _clientTokenCache = null;
+
+// Token anônimo por navegador para que as buscas salvas sejam isoladas por dono.
+// O servidor só guarda o SHA-256; não é uma credencial de conta nem vai em URL.
+function getClientToken() {
+  if (_clientTokenCache) return _clientTokenCache;
+  try {
+    let token = localStorage.getItem('orcamentos_client_token');
+    if (!token || token.length < 32) {
+      const bytes = new Uint8Array(24);
+      if (window.crypto && window.crypto.getRandomValues) {
+        window.crypto.getRandomValues(bytes);
+      } else {
+        for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+      }
+      token = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+      try { localStorage.setItem('orcamentos_client_token', token); } catch (_) {}
+    }
+    _clientTokenCache = token;
+    return token;
+  } catch (_) {
+    // Sem localStorage: token efêmero, só nesta aba.
+    if (!_clientTokenCache) {
+      const bytes = new Uint8Array(24);
+      if (window.crypto && window.crypto.getRandomValues) {
+        window.crypto.getRandomValues(bytes);
+      } else {
+        for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+      }
+      _clientTokenCache = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+    }
+    return _clientTokenCache;
+  }
+}
+
 async function fetchJson(url, opcoes) {
   exigirBackend();
+  const opts = Object.assign({}, opcoes || {});
+  const headers = Object.assign({}, opts.headers || {});
+  if (String(url).includes('/api/buscas/')) {
+    headers['X-Client-Token'] = getClientToken();
+  }
+  opts.headers = headers;
   let resp;
   try {
-    resp = await fetch(url, opcoes);
+    resp = await fetch(url, opts);
   } catch (err) {
     const isGH = window.location.hostname.endsWith('github.io') || window.location.hostname.endsWith('github.dev');
     if (isGH || !API) {
@@ -870,11 +911,11 @@ async function carregarBusca(id) {
 async function excluirBusca(id, btn) {
   if (!confirm('Excluir esta busca?')) return;
   try {
-    await fetch(`${API}/api/buscas/${id}`, { method: 'DELETE' });
+    await fetchJson(`${API}/api/buscas/${id}`, { method: 'DELETE' });
     btn.closest('.busca-salva-item').remove();
     toast('Busca excluída', 'success');
   } catch (e) {
-    toast('Erro ao excluir', 'error');
+    toast(`Erro ao excluir: ${e.message}`, 'error');
   }
 }
 

@@ -22,7 +22,7 @@ instruir processos de dispensa, licitação ou adiantamento.
 .\INICIAR_SERVIDOR.bat      # atalho: sobe o servidor e abre o navegador
 # equivalente:
 pip install -r requirements.txt
-cd backend; python -m uvicorn main:app --host 0.0.0.0 --port 8000
+cd backend; python -m uvicorn main:app --host 127.0.0.1 --port 8000
 ```
 A **primeira** busca baixa o catálogo CATMAT/CATSER do governo (~5 min); depois é instantâneo.
 

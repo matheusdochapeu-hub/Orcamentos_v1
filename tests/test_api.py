@@ -101,3 +101,96 @@ def test_export_recusa_lista_gigante(client):
         json={"empresas": [{} for _ in range(2001)]},
     )
     assert resposta.status_code == 422
+
+
+def _payload_busca(nome="Busca de teste"):
+    return {
+        "nome_busca": nome,
+        "tipo": "CATMAT",
+        "catcodigo": "123456",
+        "catdescricao": "Item de teste",
+        "cidade": "Sao Paulo",
+        "estado": "SP",
+        "raio_km": 10,
+        "tipo_busca": "exata",
+        "empresas": [{"nome": "Empresa de teste"}],
+    }
+
+
+def test_buscas_exigem_identificacao_do_cliente(client):
+    assert client.get("/api/buscas/listar").status_code == 401
+    assert client.post("/api/buscas/salvar", json=_payload_busca()).status_code == 401
+
+
+def test_busca_salva_fica_isolada_por_cliente(client):
+    token_a = "cliente-a-" + "a" * 24
+    token_b = "cliente-b-" + "b" * 24
+    salvo = client.post(
+        "/api/buscas/salvar",
+        json=_payload_busca("Busca privada A"),
+        headers={"X-Client-Token": token_a},
+    )
+    assert salvo.status_code == 200
+    busca_id = salvo.json()["id"]
+
+    listagem_a = client.get(
+        "/api/buscas/listar", headers={"X-Client-Token": token_a}
+    )
+    listagem_b = client.get(
+        "/api/buscas/listar", headers={"X-Client-Token": token_b}
+    )
+    assert listagem_a.status_code == 200
+    assert any(b["id"] == busca_id for b in listagem_a.json()["buscas"])
+    assert not any(b["id"] == busca_id for b in listagem_b.json()["buscas"])
+
+    leitura_b = client.get(
+        f"/api/buscas/{busca_id}", headers={"X-Client-Token": token_b}
+    )
+    assert leitura_b.status_code == 404
+    exclusao_b = client.delete(
+        f"/api/buscas/{busca_id}", headers={"X-Client-Token": token_b}
+    )
+    assert exclusao_b.status_code == 404
+
+    leitura_a = client.get(
+        f"/api/buscas/{busca_id}", headers={"X-Client-Token": token_a}
+    )
+    assert leitura_a.status_code == 200
+    assert "owner_hash" not in leitura_a.json()["busca"]
+
+    exclusao_a = client.delete(
+        f"/api/buscas/{busca_id}", headers={"X-Client-Token": token_a}
+    )
+    assert exclusao_a.status_code == 200
+
+
+def test_admin_lista_buscas_de_todos_os_clientes(client, monkeypatch):
+    monkeypatch.setenv("ADMIN_TOKEN", "admin-buscas-teste")
+    token = "cliente-admin-" + "c" * 24
+    salvo = client.post(
+        "/api/buscas/salvar",
+        json=_payload_busca("Busca admin"),
+        headers={"X-Client-Token": token},
+    )
+    assert salvo.status_code == 200
+    busca_id = salvo.json()["id"]
+
+    resposta = client.get(
+        "/api/buscas/listar", headers={"X-Admin-Token": "admin-buscas-teste"}
+    )
+    assert resposta.status_code == 200
+    assert any(b["id"] == busca_id for b in resposta.json()["buscas"])
+
+    client.delete(
+        f"/api/buscas/{busca_id}",
+        headers={"X-Admin-Token": "admin-buscas-teste"},
+    )
+
+
+def test_admin_token_nao_e_aceito_em_query_string(client, monkeypatch):
+    monkeypatch.setenv("ADMIN_TOKEN", "admin-query-teste")
+    resposta = client.post(
+        "/api/catmat/recarregar-cache",
+        params={"tipo": "invalido", "token": "admin-query-teste"},
+    )
+    assert resposta.status_code == 403

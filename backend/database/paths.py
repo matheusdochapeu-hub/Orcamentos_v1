@@ -21,12 +21,20 @@ _PADRAO = Path(__file__).resolve().parent
 # DATA_DIR permite redirecionar os bancos para um volume persistente.
 DATA_DIR = Path(os.getenv("DATA_DIR", str(_PADRAO)))
 
-try:
-    DATA_DIR.mkdir(parents=True, exist_ok=True)
-except Exception:
-    # Se não puder criar (ex.: permissão), cai para o padrão.
+
+def _preparar_diretorio(caminho: Path) -> bool:
+    try:
+        caminho.mkdir(parents=True, exist_ok=True)
+        return caminho.is_dir() and os.access(caminho, os.W_OK)
+    except Exception:
+        return False
+
+
+if not _preparar_diretorio(DATA_DIR):
+    # Sem permissão no volume (ex.: container não-root com volume root),
+    # cai para o diretório padrão do backend em vez de falhar na gravação.
     DATA_DIR = _PADRAO
-    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    _preparar_diretorio(DATA_DIR)
 
 
 def db_path(nome_arquivo: str) -> Path:

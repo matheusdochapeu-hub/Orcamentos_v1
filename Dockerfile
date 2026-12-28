@@ -20,7 +20,11 @@ COPY backend/ /app/backend/
 COPY frontend/ /app/frontend/
 
 # Diretório de dados persistente (volume do Fly montado em /data)
-RUN mkdir -p /data
+RUN mkdir -p /data \
+    && useradd --create-home --uid 10001 --shell /usr/sbin/nologin appuser \
+    && chown -R appuser:appuser /app /data
+
+USER appuser
 
 WORKDIR /app/backend
 

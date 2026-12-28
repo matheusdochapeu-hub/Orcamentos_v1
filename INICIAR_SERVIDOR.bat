@@ -61,6 +61,6 @@ echo  CATMAT/CATSER do governo (~5 minutos). Nas proximas buscas sera instantane
 echo.
 
 cd /d "%~dp0backend"
-%PY_CMD% -m uvicorn main:app --host 0.0.0.0 --port 8000
+%PY_CMD% -m uvicorn main:app --host 127.0.0.1 --port 8000
 
 pause
