@@ -5,6 +5,7 @@ A busca agora é multi-fonte: por padrão usa a BASE CNPJ DA RECEITA FEDERAL
 (CNAE + município + UF), que NÃO depende do Google Maps. O Google é opcional e
 pode ser combinado via o parâmetro `fontes`.
 """
+import logging
 import os
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
@@ -14,6 +15,7 @@ from services.empresas.agregador import buscar_empresas_agregado
 from services.relevancia import classificar_empresas
 
 router = APIRouter(prefix="/api/empresas", tags=["Empresas"])
+logger = logging.getLogger(__name__)
 
 
 class BuscaEmpresasRequest(BaseModel):
@@ -78,9 +80,11 @@ async def buscar_empresas(req: BuscaEmpresasRequest):
             geoapify_key=chave_geo,
         )
     except ValueError as e:
-        raise HTTPException(400, str(e))
-    except Exception as e:
-        raise HTTPException(502, f"Erro ao buscar empresas: {str(e)}")
+        logger.warning("Busca de empresas com parametros invalidos: %s", e)
+        raise HTTPException(400, "Parâmetros inválidos para a busca de empresas.")
+    except Exception:
+        logger.exception("Erro ao buscar empresas")
+        raise HTTPException(502, "Erro ao buscar empresas. Tente novamente.")
 
     # Enriquecimento via OpenStreetMap: completa telefone/site/horário das
     # empresas (Receita/PNCP) cruzando por nome + proximidade. Grátis, sem chave;

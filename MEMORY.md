@@ -29,3 +29,21 @@
 - Toda rota de buscas salvas deve exigir `X-Client-Token`; o banco guarda somente o hash.
 - Manter o CORS restrito; para novo frontend, adicionar origem em `ALLOWED_ORIGINS`.
 - Não voltar a imagem Docker para root; se o volume não for gravável, o app deve continuar subindo com o fallback.
+
+
+## [2026-12-28 13:35] - Revisão e Correção Automática (/autofix) — tratamento de erros
+
+### 🔍 Problemas Identificados & Causa Raiz
+- Rotas de CATMAT/CATSER e empresas devolviam str(e) ao cliente em falhas de serviços externos, expondo detalhes internos.
+
+### 🛠️ Correções Implementadas
+- catmat.py e empresas.py passaram a logar a exceção e responder mensagem genérica (502) / parâmetros inválidos (400).
+- Erros de domínio continuam com HTTPException própria; sem stack/SQL no JSON.
+
+### 🧪 Validação
+- pytest tests -q: **15 passed**.
+- python -m compileall -q backend: sucesso.
+- Dependabot: 0 alertas abertos em Orcamentos_v1.
+
+### 🧠 Regras & Decisões Aprendidas
+- Serviços externos falham; não refletir exceção bruta ao usuário. Logar internamente e manter mensagem acionável.

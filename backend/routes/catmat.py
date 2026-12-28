@@ -5,11 +5,13 @@ from fastapi import APIRouter, HTTPException, Query, Header
 from pydantic import BaseModel
 from typing import Optional
 import hmac
+import logging
 import os
 from services.governo_api import buscar_catmat_catser
 from services.gemini_api import ranquear_com_gemini
 
 router = APIRouter(prefix="/api/catmat", tags=["CATMAT/CATSER"])
+logger = logging.getLogger(__name__)
 
 
 class BuscaCatRequest(BaseModel):
@@ -38,8 +40,9 @@ async def buscar_cat(req: BuscaCatRequest):
             descricao=req.descricao or "",
             max_resultados=25,
         )
-    except Exception as e:
-        raise HTTPException(502, f"Erro ao consultar API do governo: {str(e)}")
+    except Exception:
+        logger.exception("Erro ao consultar API do governo na busca CATMAT/CATSER")
+        raise HTTPException(502, "Erro ao consultar API do governo. Tente novamente.")
 
     # Resultado "placeholder" (ex.: índice sendo preparado) não passa pelo
     # Gemini — a mensagem precisa chegar intacta ao usuário.
